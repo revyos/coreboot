@@ -68,6 +68,8 @@
 #define PERI3_ADC_RESET_N (1U << 11)
 
 int a210_set_cpu_clock(unsigned int cluster, unsigned int mhz);
+int a210_set_bus_clocks(void);
+int a210_uart_use_pll_clock(void);
 unsigned int a210_emmc_refclk(void);
 unsigned int a210_uart_refclk(void);
 

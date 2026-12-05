@@ -49,3 +49,29 @@ unsigned char uart_rx_byte(unsigned int idx)
 {
 	return read32((void *)UART_REG(UART8250_RBR));
 }
+
+/*
+ * Move the UART clock from the 24 MHz oscillator to the 100 MHz GMAC PLL
+ * clock and keep the baud rate.
+ */
+int a210_uart_use_pll_clock(void)
+{
+	unsigned int divisor;
+	uint32_t lcr;
+
+	if (!(read32((void *)TOP_PERI_CLK_CFG3) & TOP_UART_OSC_SELECT))
+		return 0;
+	uart_tx_flush(0);
+	clrbits32((void *)TOP_PERI_CLK_CFG3, TOP_UART_OSC_SELECT);
+	divisor = uart_platform_refclk() ? uart_get_baudrate_divisor() : 0;
+	if (!divisor || divisor > 0xffff) {
+		setbits32((void *)TOP_PERI_CLK_CFG3, TOP_UART_OSC_SELECT);
+		return -1;
+	}
+	lcr = read32((void *)UART_REG(UART8250_LCR));
+	write32((void *)UART_REG(UART8250_LCR), lcr | UART8250_LCR_DLAB);
+	write32((void *)UART_REG(UART8250_DLL), divisor & 0xff);
+	write32((void *)UART_REG(UART8250_DLM), divisor >> 8);
+	write32((void *)UART_REG(UART8250_LCR), lcr);
+	return 0;
+}
