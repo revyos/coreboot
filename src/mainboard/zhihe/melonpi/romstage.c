@@ -8,6 +8,7 @@
 #include <romstage_common.h>
 #include <program_loading.h>
 #include <soc/addressmap.h>
+#include <soc/clock.h>
 #include <soc/early.h>
 #include <soc/storage.h>
 #include <timer.h>
@@ -80,6 +81,12 @@ void __noreturn romstage_main(void)
 	run_stage("PMIC", melonpi_power_init);
 	run_stage("peripheral power", melonpi_peripheral_power_init);
 	run_stage("fan", melonpi_fan_init);
+	/*
+	 * Set the bus clocks before DDR training, as the vendor SPL does. The
+	 * A210_BOOTSTRAP stage only loads the DDR stage and skips this step.
+	 */
+	if (!CONFIG(A210_BOOTSTRAP))
+		run_stage("bus clocks", a210_set_bus_clocks);
 	/* Preserve the RAM image already downloaded into OCRAM. */
 	if (!CONFIG(A210_FIRMWARE) || !CONFIG(A210_BOOT_RAM))
 		run_stage("OCRAM", initialize_ocram);
